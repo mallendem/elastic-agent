@@ -1,0 +1,51 @@
+name: poc-macos-cache-compare
+
+on:
+  workflow_dispatch:
+    inputs:
+      cache_mode:
+        description: 'cold | own | merged'
+        required: true
+        default: 'cold'
+
+jobs:
+  build:
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - uses: actions/setup-go@v7
+        id: go
+        with:
+          go-version-file: .go-version
+          cache: false
+
+      - name: Restore own-branch cache
+        if: ${{ inputs.cache_mode == 'own' }}
+        uses: actions/cache/restore@v5
+        with:
+          path: ${{ steps.go.outputs.GOCACHE }}
+          key: go-build-${{ runner.os }}-${{ runner.arch }}-${{ steps.go.outputs.go-version }}-test:unit-${{ hashFiles('go.sum', 'internal/edot/go.sum') }}
+          restore-keys: go-build-${{ runner.os }}-${{ runner.arch }}-${{ steps.go.outputs.go-version }}-test:unit-
+
+      - name: Restore merged cache
+        if: ${{ inputs.cache_mode == 'merged' }}
+        uses: actions/cache/restore@v5
+        with:
+          path: ${{ steps.go.outputs.GOCACHE }}
+          key: go-build-merged-${{ runner.os }}-${{ runner.arch }}-${{ steps.go.outputs.go-version }}-poc
+          restore-keys: go-build-merged-${{ runner.os }}-${{ runner.arch }}-${{ steps.go.outputs.go-version }}-
+
+      - name: Timed build
+        run: |
+          echo "cache_mode=${{ inputs.cache_mode }}"
+          START=$(date +%s)
+          go build ./... || echo "build had errors, continuing"
+          END=$(date +%s)
+          echo "build_seconds=$((END-START))"
+
+      - name: Cache dir size
+        run: du -sh "${{ steps.go.outputs.GOCACHE }}" || true
