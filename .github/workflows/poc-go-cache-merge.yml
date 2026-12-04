@@ -1,0 +1,46 @@
+name: poc-go-cache-merge
+
+on:
+  workflow_dispatch:
+
+jobs:
+  merge:
+    runs-on: macos-15-intel
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          submodules: true
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v7
+        id: go
+        with:
+          go-version-file: .go-version
+          cache: false
+
+      - name: Restore merged cache (seed)
+        uses: actions/cache/restore@v5
+        with:
+          path: ${{ steps.go.outputs.GOCACHE }}
+          key: go-build-merged-${{ runner.os }}-${{ runner.arch }}-${{ steps.go.outputs.go-version }}-poc
+          restore-keys: go-build-merged-${{ runner.os }}-${{ runner.arch }}-${{ steps.go.outputs.go-version }}-
+
+      - name: Build each branch into the shared cache
+        run: |
+          set -eo pipefail
+          for b in main 9.6 9.5 9.4; do
+            echo "::group::build $b"
+            git fetch --depth=1 origin "$b"
+            git checkout -f FETCH_HEAD
+            git submodule update --init --recursive
+            go build ./... || echo "build failed for $b, continuing"
+            echo "::endgroup::"
+          done
+
+      - name: Save merged cache
+        uses: actions/cache/save@v5
+        with:
+          path: ${{ steps.go.outputs.GOCACHE }}
+          key: go-build-merged-${{ runner.os }}-${{ runner.arch }}-${{ steps.go.outputs.go-version }}-poc-${{ github.run_id }}
