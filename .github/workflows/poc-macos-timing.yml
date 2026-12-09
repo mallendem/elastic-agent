@@ -6,6 +6,9 @@ name: poc-macos-timing
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - poc/macos-timing-fork
   pull_request:
     paths:
       - '.github/workflows/poc-macos-timing.yml'
