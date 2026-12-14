@@ -3,10 +3,13 @@ name: poc-go-cache-merge-v2
 # PoC fork mirror of elastic/elastic-agent PR #18495's go-cache-merge.yml,
 # used to gather real cache-size/runtime numbers for root+edot race builds
 # since elastic/elastic-agent won't dispatch a workflow that only exists on
-# a non-default branch. Only xcode-27 (arm64) is run here: macos-15-intel is
-# an x64 "larger runner" label that requires an org/enterprise plan and is
-# not available on a personal-account public fork, so there is no free-tier
-# equivalent for the intel architecture. Numbers below apply to arm64 only.
+# a non-default branch. Only macos-15 (arm64, standard GitHub-hosted image)
+# is run here: macos-15-intel and xcode-27 are custom labels scoped to the
+# elastic org's own hosted-runner group and can never be acquired by a
+# personal-account fork outside that org, regardless of billing/Actions
+# state. Numbers below apply to this standard arm64 image only — they won't
+# map 1:1 to the org's actual macos-15-intel/xcode-27 hardware (different
+# CPU class), but the race-build/cache-size/timing shape is still useful.
 #
 # Builds a single Go build+module cache shared across main and the other
 # active branches on main's major version (today, 9.6/9.5) instead of each
@@ -53,7 +56,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [xcode-27]
+        os: [macos-15]
     name: poc-go-cache-merge-v2 (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
