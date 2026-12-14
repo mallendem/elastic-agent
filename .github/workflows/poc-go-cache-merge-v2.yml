@@ -56,7 +56,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15]
+        os: [macos-26]
     name: poc-go-cache-merge-v2 (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
